@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17211c;--mute:#6b7872;--line:#e3e8e5;--green:#18a058;--greenbg:#e6f6ed;--red:#d6453d;--redbg:#fdecea;--amber:#c98a0b;--amberbg:#fff4dc;--accent:#18a058}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1b211e;--ink:#e8eeea;--mute:#93a29a;--line:#2a332e;--greenbg:#16291f;--redbg:#331a18;--amberbg:#33290f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:90px}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.month{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+button{font:inherit;cursor:pointer}
+.nav{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;width:36px;height:36px;font-size:18px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:none;color:var(--mute);padding:8px 4px;border-radius:9px;font-weight:600}
+.tabs button.on{background:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.banner{padding:16px;text-align:center}
+.banner .big{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.banner.ok{background:var(--greenbg);color:var(--green)}
+.banner.over{background:var(--redbg);color:var(--red)}
+.banner.todo{background:var(--amberbg);color:var(--amber)}
+.banner .sub{font-size:13px;font-weight:600}
+.stats{display:flex;border-top:1px solid var(--line)}
+.stats div{flex:1;padding:10px;text-align:center;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-size:16px}
+.stats span{font-size:12px;color:var(--mute)}
+.ghead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:color-mix(in srgb,var(--line) 45%,transparent);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.5px;color:var(--mute)}
+.ghead .add{border:0;background:none;color:var(--accent);font-weight:700;font-size:13px;text-transform:none;letter-spacing:0}
+.row{display:grid;grid-template-columns:1fr 92px 84px;gap:8px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);position:relative}
+.row .nm{display:flex;align-items:center;gap:6px;min-width:0}
+.row .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm small{display:block;color:var(--mute);font-size:12px}
+.plus{border:1px solid var(--line);background:var(--card);color:var(--accent);border-radius:8px;width:28px;height:28px;font-weight:800;flex:none}
+.plan{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 8px;text-align:right;font:inherit}
+.rem{text-align:right;font-weight:700}
+.rem.neg{color:var(--red)}.rem.pos{color:var(--green)}
+.bar{position:absolute;left:14px;right:14px;bottom:0;height:3px;background:var(--line);border-radius:2px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.bar i.over{background:var(--red)}
+.colhead{display:grid;grid-template-columns:1fr 92px 84px;gap:8px;padding:6px 14px;font-size:11px;color:var(--mute);text-transform:uppercase}
+.colhead span:nth-child(n+2){text-align:right}
+.del{border:0;background:none;color:var(--red);font-size:18px;padding:0 4px}
+.tx{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.tx .l{min-width:0}.tx .l b,.tx .l small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx small{color:var(--mute)}
+.amt{font-weight:700;white-space:nowrap}.amt.inc{color:var(--green)}
+.dhead{padding:8px 14px;font-size:12px;font-weight:700;color:var(--mute);background:color-mix(in srgb,var(--line) 45%,transparent)}
+.empty{padding:26px;text-align:center;color:var(--mute)}
+.fab{position:fixed;right:18px;bottom:18px;background:var(--accent);color:#fff;border:0;border-radius:28px;padding:14px 20px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:5}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:600}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+dialog{border:0;border-radius:16px;padding:18px;width:min(420px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 12px}
+label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:10px 0 4px;text-transform:uppercase}
+input,select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:inherit}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.pad{padding:14px}
+.rbar{display:grid;grid-template-columns:110px 1fr 74px;gap:8px;align-items:center;padding:6px 14px;font-size:13px}
+.rbar .t{background:var(--line);height:12px;border-radius:6px;overflow:hidden}
+.rbar .t i{display:block;height:100%;background:var(--accent)}
+.rbar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbar .v{text-align:right;font-weight:700}
+.trend{display:flex;align-items:flex-end;gap:10px;height:150px;padding:14px 14px 6px}
+.trend .m{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.trend .pair{display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.trend .pair i{display:block;width:40%;border-radius:4px 4px 0 0;min-height:1px}
+.trend small{color:var(--mute);font-size:11px;margin-top:4px}
+.legend{display:flex;gap:14px;padding:0 14px 12px;font-size:12px;color:var(--mute)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:10}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="month"><button class="nav" id="prev">‹</button><span id="mlabel"></span><button class="nav" id="next">›</button></div>
+    <button class="btn" id="editBtn">Edit</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-tab="budget" class="on">Budget</button>
+    <button data-tab="tx">Transactions</button>
+    <button data-tab="rec">Recurring</button>
+    <button data-tab="rep">Reports</button>
+  </div>
+  <div id="view"></div>
+</div>
+
+<button class="fab" id="fab">+ Transaction</button>
+
+<dialog id="txDlg">
+  <form method="dialog" id="txForm">
+    <h3>New transaction</h3>
+    <label>Date</label><input type="date" id="txDate" required>
+    <label>Amount</label><input type="number" id="txAmt" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required>
+    <label>Merchant</label><input type="text" id="txMer" maxlength="120" placeholder="Where?">
+    <label>Category</label><select id="txCat" required></select>
+    <label>Note</label><input type="text" id="txNote" maxlength="255">
+    <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="catDlg">
+  <form method="dialog" id="catForm">
+    <h3>New category</h3>
+    <label>Name</label><input type="text" id="catName" maxlength="80" required>
+    <label>Group</label><input type="text" id="catGrp" maxlength="80" list="grpList" required>
+    <datalist id="grpList"></datalist>
+    <label>Type</label>
+    <select id="catKind"><option value="expense">Expense</option><option value="income">Income</option></select>
+    <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" type="submit">Add</button></div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const state = { month: today().slice(0,7), tab: 'budget', edit: false, cats: [] };
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('api/' + path, { method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+async function guard(fn) { try { await fn(); } catch (e) { toast(e.message); } }
+
+function shiftMonth(d) {
+  let y = +state.month.slice(0,4), m = +state.month.slice(5) + d;
+  while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; }
+  state.month = y + '-' + String(m).padStart(2,'0'); render();
+}
+
+async function loadCats() { state.cats = await api('categories'); }
+
+async function render() {
+  $('#mlabel').textContent = MN[+state.month.slice(5)-1] + ' ' + state.month.slice(0,4);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  $('#editBtn').style.display = state.tab === 'budget' ? '' : 'none';
+  $('#editBtn').textContent = state.edit ? 'Done' : 'Edit';
+  $('#fab').style.display = state.tab === 'rec' ? 'none' : '';
+  try {
+    await loadCats();
+    if (state.tab === 'budget') await renderBudget();
+    else if (state.tab === 'tx') await renderTx();
+    else if (state.tab === 'rec') await renderRec();
+    else await renderRep();
+  } catch (e) { $('#view').innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
+}
+
+async function renderBudget() {
+  const b = await api('budget?month=' + state.month);
+  const t = b.totals, left = t.left_to_budget;
+  const cls = left === 0 ? 'ok' : left < 0 ? 'over' : 'todo';
+  const msg = left === 0 ? 'Every dollar has a job' : left < 0 ? 'Over-budgeted' : 'Left to budget';
+  let h = `<div class="card"><div class="banner ${cls}"><div class="big">${money(left)}</div><div class="sub">${msg}</div></div>
+    <div class="stats"><div><b>${money(t.planned_income)}</b><span>Planned income</span></div><div><b>${money(t.income)}</b><span>Received</span></div><div><b>${money(t.spent)}</b><span>Spent</span></div></div></div>`;
+  const empty = t.planned_income === 0 && t.planned_expense === 0;
+  if (empty) h += `<div class="card pad" style="text-align:center"><button class="btn" data-act="copy">Copy last month's plan</button></div>`;
+  for (const g of b.groups) {
+    const inc = g.kind === 'income';
+    h += `<div class="card"><div class="ghead"><span ${state.edit ? `data-act="rengrp" data-grp="${esc(g.grp)}" style="text-decoration:underline dotted;cursor:pointer"` : ''}>${esc(g.grp)}${state.edit ? ' ✎' : ''}</span><span>${state.edit ? `<button class="add" data-act="addcat" data-grp="${esc(g.grp)}" data-kind="${g.kind}">+ category</button>` : money(g.planned)}</span></div>
+      <div class="colhead"><span></span><span>${inc ? 'Expected' : 'Planned'}</span><span>${inc ? 'Left' : 'Remaining'}</span></div>`;
+    for (const i of g.items) {
+      const rem = inc ? i.planned - i.actual : i.remaining;
+      const pct = i.planned > 0 ? Math.min(100, i.actual / i.planned * 100) : (i.actual > 0 ? 100 : 0);
+      h += `<div class="row"><div class="nm">${state.edit ? `<button class="del" data-act="delcat" data-id="${i.id}" title="Delete">×</button>` : `<button class="plus" data-act="addtx" data-cat="${i.id}">+</button>`}<div style="min-width:0"><span ${state.edit ? `data-act="rencat" data-id="${i.id}" data-name="${esc(i.name)}" style="text-decoration:underline dotted;cursor:pointer"` : ''}>${esc(i.name)}${state.edit ? ' ✎' : ''}</span><small>${inc ? 'received' : 'spent'} ${money(i.actual)}</small></div></div>
+        <input class="plan" type="number" step="0.01" min="0" inputmode="decimal" value="${i.planned || ''}" placeholder="0.00" data-cat="${i.id}">
+        <div class="rem ${!inc && rem < 0 ? 'neg' : ''}">${money(rem)}</div>
+        <div class="bar"><i class="${!inc && i.actual > i.planned ? 'over' : ''}" style="width:${pct}%"></i></div></div>`;
+    }
+    h += '</div>';
+  }
+  h += `<div style="text-align:center"><button class="btn" data-act="addcat" data-grp="" data-kind="expense">+ New group / category</button></div>`;
+  $('#view').innerHTML = h;
+}
+
+async function renderTx() {
+  const rows = await api('transactions?month=' + state.month);
+  if (!rows.length) { $('#view').innerHTML = '<div class="card empty">No transactions this month.<br>Tap “+ Transaction” to add one.</div>'; return; }
+  let h = '<div class="card">', last = '';
+  for (const r of rows) {
+    if (r.tx_date !== last) { last = r.tx_date; const d = new Date(r.tx_date + 'T00:00'); h += `<div class="dhead">${d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'})}</div>`; }
+    h += `<div class="tx"><div class="l"><b>${esc(r.merchant || r.category)}</b><small>${esc(r.category)}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><span class="amt ${r.kind === 'income' ? 'inc' : ''}">${r.kind === 'income' ? '+' : ''}${money(r.amount)}</span><button class="del" data-act="deltx" data-id="${r.id}">×</button></div></div>`;
+  }
+  $('#view').innerHTML = h + '</div>';
+}
+
+function catOptions(sel) {
+  const groups = {};
+  state.cats.forEach(c => (groups[c.grp] = groups[c.grp] || []).push(c));
+  return Object.entries(groups).map(([g, cs]) => `<optgroup label="${esc(g)}">${cs.map(c => `<option value="${c.id}" ${String(c.id) === String(sel) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
+}
+
+async function renderRec() {
+  const rows = await api('recurring');
+  let h = `<div class="card pad"><b>Add recurring item</b>
+    <label>Name</label><input id="rName" maxlength="120" placeholder="Rent, Netflix, Paycheck…">
+    <label>Category</label><select id="rCat">${catOptions()}</select>
+    <div style="display:flex;gap:8px"><div style="flex:1"><label>Amount</label><input id="rAmt" type="number" step="0.01" min="0.01" inputmode="decimal"></div>
+    <div style="flex:1"><label>Day of month</label><input id="rDay" type="number" min="1" max="31" value="1"></div></div>
+    <div class="actions"><button class="btn pri" data-act="addrec">Add</button></div></div>`;
+  h += '<div class="card">' + (rows.length ? rows.map(r => `<div class="tx"><div class="l"><b>${esc(r.name)}</b><small>${esc(r.category)} · day ${r.day_of_month}</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><span class="amt ${r.kind === 'income' ? 'inc' : ''}">${money(r.amount)}</span><button class="del" data-act="delrec" data-id="${r.id}">×</button></div></div>`).join('') : '<div class="empty">No recurring items yet.</div>') + '</div>';
+  if (rows.length) h += `<div style="text-align:center"><button class="btn pri" data-act="applyrec">Add recurring to ${MN[+state.month.slice(5)-1]}</button><p style="color:var(--mute);font-size:12px">Skips items already added for this month.</p></div>`;
+  $('#view').innerHTML = h;
+}
+
+async function renderRep() {
+  const r = await api('reports?month=' + state.month);
+  const total = r.by_category.reduce((a, x) => a + x.total, 0), max = r.by_category[0]?.total || 1;
+  let h = `<div class="card"><div class="ghead"><span>Spending by category</span><span>${money(total)}</span></div>` +
+    (r.by_category.length ? r.by_category.map(x => `<div class="rbar"><div class="n">${esc(x.name)}</div><div class="t"><i style="width:${x.total / max * 100}%"></i></div><div class="v">${money(x.total)}</div></div>`).join('') + '<div style="height:8px"></div>' : '<div class="empty">No spending yet this month.</div>') + '</div>';
+  const tm = Math.max(1, ...r.trend.flatMap(x => [x.income, x.spent]));
+  h += `<div class="card"><div class="ghead"><span>Last 6 months</span></div><div class="trend">` + r.trend.map(x =>
+    `<div class="m"><div class="pair"><i style="height:${x.income / tm * 100}%;background:var(--accent)" title="Income ${money(x.income)}"></i><i style="height:${x.spent / tm * 100}%;background:var(--red)" title="Spent ${money(x.spent)}"></i></div><small>${MN[+x.month.slice(5)-1].slice(0,3)}</small></div>`).join('') +
+    `</div><div class="legend"><span><b style="background:var(--accent)"></b>Income</span><span><b style="background:var(--red)"></b>Spent</span></div></div>`;
+  $('#view').innerHTML = h;
+}
+
+function openTx(cat) {
+  $('#txDate').value = (state.month === today().slice(0,7)) ? today() : state.month + '-01';
+  $('#txAmt').value = ''; $('#txMer').value = ''; $('#txNote').value = '';
+  $('#txCat').innerHTML = catOptions(cat);
+  $('#txDlg').showModal(); $('#txAmt').focus();
+}
+function openCat(grp, kind) {
+  $('#catName').value = ''; $('#catGrp').value = grp || ''; $('#catKind').value = kind || 'expense';
+  $('#grpList').innerHTML = [...new Set(state.cats.map(c => c.grp))].map(g => `<option value="${esc(g)}">`).join('');
+  $('#catDlg').showModal(); $('#catName').focus();
+}
+
+document.addEventListener('click', e => {
+  if (e.target.matches('[data-close]')) { e.target.closest('dialog').close(); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  guard(async () => {
+    if (a === 'addtx') openTx(el.dataset.cat);
+    else if (a === 'addcat') openCat(el.dataset.grp, el.dataset.kind);
+    else if (a === 'rencat') { const n = prompt('Rename category', el.dataset.name); if (n && n.trim() && n.trim() !== el.dataset.name) { await api('categories/' + id, 'PUT', {name: n.trim()}); render(); } }
+    else if (a === 'rengrp') { const n = prompt('Rename group', el.dataset.grp); if (n && n.trim() && n.trim() !== el.dataset.grp) { await api('groups', 'PUT', {old: el.dataset.grp, new: n.trim()}); render(); } }
+    else if (a === 'delcat') { if (confirm('Delete this category?')) { await api('categories/' + id, 'DELETE'); render(); } }
+    else if (a === 'deltx') { if (confirm('Delete this transaction?')) { await api('transactions/' + id, 'DELETE'); render(); } }
+    else if (a === 'delrec') { if (confirm('Delete this recurring item?')) { await api('recurring/' + id, 'DELETE'); render(); } }
+    else if (a === 'copy') { const r = await api('copy_plan', 'POST', {month: state.month}); toast(r.copied ? 'Copied ' + r.copied + ' lines' : 'Nothing to copy'); render(); }
+    else if (a === 'addrec') {
+      await api('recurring', 'POST', {name: $('#rName').value, category_id: $('#rCat').value, amount: $('#rAmt').value, day_of_month: $('#rDay').value});
+      render();
+    }
+    else if (a === 'applyrec') { const r = await api('recurring/apply', 'POST', {month: state.month}); toast(r.added + ' added'); }
+  });
+});
+
+document.addEventListener('change', e => {
+  if (e.target.matches('input.plan')) guard(async () => {
+    await api('planned', 'POST', {month: state.month, category_id: +e.target.dataset.cat, planned: e.target.value || 0});
+    render();
+  });
+});
+
+$('#txForm').addEventListener('submit', e => {
+  guard(async () => {
+    await api('transactions', 'POST', {tx_date: $('#txDate').value, amount: $('#txAmt').value, merchant: $('#txMer').value, note: $('#txNote').value, category_id: $('#txCat').value});
+    toast('Saved');
+    const m = $('#txDate').value.slice(0, 7); if (m) state.month = m;
+    render();
+  });
+});
+$('#catForm').addEventListener('submit', e => {
+  guard(async () => { await api('categories', 'POST', {name: $('#catName').value, grp: $('#catGrp').value, kind: $('#catKind').value}); render(); });
+});
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.tab = b.dataset.tab; render(); } });
+$('#prev').onclick = () => shiftMonth(-1);
+$('#next').onclick = () => shiftMonth(1);
+$('#editBtn').onclick = () => { state.edit = !state.edit; render(); };
+$('#fab').onclick = () => guard(async () => { if (!state.cats.length) await loadCats(); openTx(); });
+render();
+</script>
+</body>
+</html>

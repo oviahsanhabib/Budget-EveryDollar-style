@@ -1,0 +1,32 @@
+name: "Budget (EveryDollar style)"
+version: "1.1.0"
+slug: everydollar
+description: "Zero-based monthly budget and expense tracker stored in MariaDB"
+url: "https://github.com/"
+arch:
+  - amd64
+  - aarch64
+  - armv7
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:cash-multiple
+panel_title: Budget
+ports:
+  8099/tcp: null
+ports_description:
+  8099/tcp: "Direct web UI (leave disabled unless you want access without Home Assistant login)"
+options:
+  db_host: core-mariadb
+  db_port: 3306
+  db_name: budget
+  db_user: budget
+  db_password: ""
+schema:
+  db_host: str
+  db_port: port
+  db_name: str
+  db_user: str
+  db_password: password
