@@ -1,5 +1,5 @@
 name: "Budget (EveryDollar style)"
-version: "1.1.0"
+version: "1.2.0"
 slug: everydollar
 description: "Zero-based monthly budget and expense tracker stored in MariaDB"
 url: "https://github.com/"

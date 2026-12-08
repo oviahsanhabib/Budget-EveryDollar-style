@@ -99,7 +99,8 @@ input,select{width:100%;border:1px solid var(--line);background:var(--bg);color:
   <form method="dialog" id="txForm">
     <h3>New transaction</h3>
     <label>Date</label><input type="date" id="txDate" required>
-    <label>Amount</label><input type="number" id="txAmt" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required>
+    <label>Amount</label><input type="number" id="txAmt" step="0.01" inputmode="decimal" placeholder="0.00" required>
+    <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:14px;color:var(--ink);font-weight:600"><input type="checkbox" id="txRefund" style="width:auto"> Refund / money back (enters as negative)</label>
     <label>Merchant</label><input type="text" id="txMer" maxlength="120" placeholder="Where?">
     <label>Category</label><select id="txCat" required></select>
     <label>Note</label><input type="text" id="txNote" maxlength="255">
@@ -188,14 +189,22 @@ async function renderBudget() {
   $('#view').innerHTML = h;
 }
 
+// money coming in (income, or an expense refund) shows green with +; money going out shows plain
+function amtHtml(r) {
+  const inflow = (r.kind === 'income') === (r.amount > 0);
+  const abs = '$' + Math.abs(r.amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const sign = inflow ? '+' : (r.kind === 'income' ? '-' : '');
+  return `<span class="amt ${inflow ? 'inc' : ''}">${sign}${abs}</span>`;
+}
+
 async function renderTx() {
   const rows = await api('transactions?month=' + state.month);
   if (!rows.length) { $('#view').innerHTML = '<div class="card empty">No transactions this month.<br>Tap “+ Transaction” to add one.</div>'; return; }
   let h = '<div class="card">', last = '';
   for (const r of rows) {
     if (r.tx_date !== last) { last = r.tx_date; const d = new Date(r.tx_date + 'T00:00'); h += `<div class="dhead">${d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'})}</div>`; }
-    h += `<div class="tx"><div class="l"><b>${esc(r.merchant || r.category)}</b><small>${esc(r.category)}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
-      <div style="display:flex;align-items:center;gap:4px"><span class="amt ${r.kind === 'income' ? 'inc' : ''}">${r.kind === 'income' ? '+' : ''}${money(r.amount)}</span><button class="del" data-act="deltx" data-id="${r.id}">×</button></div></div>`;
+    h += `<div class="tx"><div class="l"><b>${esc(r.merchant || r.category)}</b><small>${esc(r.category)}${r.kind === 'expense' && r.amount < 0 ? ' · refund' : ''}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
+      <div style="display:flex;align-items:center;gap:4px">${amtHtml(r)}<button class="del" data-act="deltx" data-id="${r.id}">×</button></div></div>`;
   }
   $('#view').innerHTML = h + '</div>';
 }
@@ -222,9 +231,9 @@ async function renderRec() {
 
 async function renderRep() {
   const r = await api('reports?month=' + state.month);
-  const total = r.by_category.reduce((a, x) => a + x.total, 0), max = r.by_category[0]?.total || 1;
+  const total = r.by_category.reduce((a, x) => a + x.total, 0), max = Math.max(1, r.by_category[0]?.total || 1);
   let h = `<div class="card"><div class="ghead"><span>Spending by category</span><span>${money(total)}</span></div>` +
-    (r.by_category.length ? r.by_category.map(x => `<div class="rbar"><div class="n">${esc(x.name)}</div><div class="t"><i style="width:${x.total / max * 100}%"></i></div><div class="v">${money(x.total)}</div></div>`).join('') + '<div style="height:8px"></div>' : '<div class="empty">No spending yet this month.</div>') + '</div>';
+    (r.by_category.length ? r.by_category.map(x => `<div class="rbar"><div class="n">${esc(x.name)}</div><div class="t"><i style="width:${Math.max(0, x.total) / max * 100}%"></i></div><div class="v">${money(x.total)}</div></div>`).join('') + '<div style="height:8px"></div>' : '<div class="empty">No spending yet this month.</div>') + '</div>';
   const tm = Math.max(1, ...r.trend.flatMap(x => [x.income, x.spent]));
   h += `<div class="card"><div class="ghead"><span>Last 6 months</span></div><div class="trend">` + r.trend.map(x =>
     `<div class="m"><div class="pair"><i style="height:${x.income / tm * 100}%;background:var(--accent)" title="Income ${money(x.income)}"></i><i style="height:${x.spent / tm * 100}%;background:var(--red)" title="Spent ${money(x.spent)}"></i></div><small>${MN[+x.month.slice(5)-1].slice(0,3)}</small></div>`).join('') +
@@ -234,7 +243,7 @@ async function renderRep() {
 
 function openTx(cat) {
   $('#txDate').value = (state.month === today().slice(0,7)) ? today() : state.month + '-01';
-  $('#txAmt').value = ''; $('#txMer').value = ''; $('#txNote').value = '';
+  $('#txAmt').value = ''; $('#txMer').value = ''; $('#txNote').value = ''; $('#txRefund').checked = false;
   $('#txCat').innerHTML = catOptions(cat);
   $('#txDlg').showModal(); $('#txAmt').focus();
 }
@@ -274,7 +283,10 @@ document.addEventListener('change', e => {
 
 $('#txForm').addEventListener('submit', e => {
   guard(async () => {
-    await api('transactions', 'POST', {tx_date: $('#txDate').value, amount: $('#txAmt').value, merchant: $('#txMer').value, note: $('#txNote').value, category_id: $('#txCat').value});
+    let amt = parseFloat($('#txAmt').value);
+    if (isNaN(amt)) throw new Error('Enter an amount');
+    if ($('#txRefund').checked) amt = -Math.abs(amt);
+    await api('transactions', 'POST', {tx_date: $('#txDate').value, amount: amt, merchant: $('#txMer').value, note: $('#txNote').value, category_id: $('#txCat').value});
     toast('Saved');
     const m = $('#txDate').value.slice(0, 7); if (m) state.month = m;
     render();
